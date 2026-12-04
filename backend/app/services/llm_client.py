@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from typing import Any
 
@@ -19,7 +20,8 @@ class LLMClient:
 
     Werkt met OpenAI, Azure OpenAI (gateway), Mistral, Ollama, vLLM,
     OpenRouter en elke andere provider die `/chat/completions` aanbiedt.
-    De provider is volledig instelbaar via omgevingsvariabelen.
+    De provider is instelbaar via omgevingsvariabelen óf via de app-settings
+    (ingesteld in de UI), die voorrang krijgen.
     """
 
     def __init__(self) -> None:
@@ -29,20 +31,49 @@ class LLMClient:
         self.temperature = settings.llm_temperature
         self.max_tokens = settings.llm_max_tokens
         self.timeout = settings.llm_timeout
+        self._lock = threading.Lock()
+        self._overrides: dict[str, str] = {}
+
+    def configure(self, api_key: str | None = None, base_url: str | None = None,
+                  model: str | None = None) -> None:
+        with self._lock:
+            if api_key:
+                self._overrides["api_key"] = api_key
+            if base_url:
+                self._overrides["base_url"] = base_url.rstrip("/")
+            if model:
+                self._overrides["model"] = model
+
+    def clear_overrides(self) -> None:
+        with self._lock:
+            self._overrides.clear()
+
+    @property
+    def effective_api_key(self) -> str:
+        return self._overrides.get("api_key") or self.api_key
+
+    @property
+    def effective_base_url(self) -> str:
+        return self._overrides.get("base_url") or self.base_url
+
+    @property
+    def effective_model(self) -> str:
+        return self._overrides.get("model") or self.model
 
     @property
     def is_configured(self) -> bool:
-        return bool(self.api_key) and bool(self.model)
+        return bool(self.effective_api_key) and bool(self.effective_model)
 
     def chat(self, system: str, user: str, json_mode: bool = True, retries: int = 2) -> str:
         if not self.is_configured:
             raise LLMError(
-                "LLM is niet geconfigureerd. Stel LLM_API_KEY en LLM_MODEL in (.env)."
+                "LLM is niet geconfigureerd. Vul een API-sleutel in via de instellingen "
+                "(tandwiel in de zijbalk) of stel LLM_API_KEY in op de server."
             )
 
-        headers = {"Authorization": f"Bearer {self.api_key}"}
+        headers = {"Authorization": f"Bearer {self.effective_api_key}"}
         payload = {
-            "model": self.model,
+            "model": self.effective_model,
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
             "messages": [
@@ -58,7 +89,7 @@ class LLMClient:
             try:
                 with httpx.Client(timeout=self.timeout) as client:
                     resp = client.post(
-                        f"{self.base_url}/chat/completions", headers=headers, json=payload
+                        f"{self.effective_base_url}/chat/completions", headers=headers, json=payload
                     )
                 if resp.status_code in (429, 500, 502, 503, 504):
                     last_error = LLMError(f"LLM endpoint gaf HTTP {resp.status_code}: {resp.text[:300]}")

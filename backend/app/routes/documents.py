@@ -54,7 +54,7 @@ async def upload_documents(
     if not llm_client.is_configured:
         raise HTTPException(
             status_code=503,
-            detail="LLM is niet geconfigureerd. Stel LLM_API_KEY en LLM_MODEL in op de server.",
+            detail="LLM is niet geconfigureerd. Vul een API-sleutel in via het tandwiel (instellingen) in de app.",
         )
 
     os.makedirs(settings.upload_dir, exist_ok=True)
@@ -129,7 +129,7 @@ def reprocess_document(document_id: str, background_tasks: BackgroundTasks,
                        db: Session = Depends(get_db)):
     doc = _get_document_or_404(db, document_id)
     if not llm_client.is_configured:
-        raise HTTPException(status_code=503, detail="LLM is niet geconfigureerd.")
+        raise HTTPException(status_code=503, detail="LLM is niet geconfigureerd. Vul eerst een API-sleutel in via het tandwiel (instellingen).")
     doc.status = "queued"
     doc.progress = 0
     doc.stage = "In wachtrij"

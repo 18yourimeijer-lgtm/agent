@@ -28,4 +28,12 @@ export const api = {
   reprocess: (id) => request(`/documents/${id}/reprocess`, { method: 'POST' }),
   getAnalysis: (id) => request(`/analyses/${id}`),
   exportUrl: (id, kind) => `${BASE}/export/${id}/${kind}`,
+  getLlmSettings: () => request('/settings/llm'),
+  saveLlmSettings: (payload) =>
+    request('/settings/llm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  resetLlmSettings: () => request('/settings/llm', { method: 'DELETE' }),
 };

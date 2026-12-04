@@ -8,8 +8,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.database import init_db
+from app.database import SessionLocal, init_db
 from app.routes import analyses, documents
+from app.routes import settings as settings_routes
 from app.schemas import HealthCheck
 from app.services.llm_client import llm_client
 
@@ -32,11 +33,16 @@ app.add_middleware(
 
 app.include_router(documents.router, prefix="/api", tags=["documents"])
 app.include_router(analyses.router, prefix="/api", tags=["analyses & export"])
+app.include_router(settings_routes.router, prefix="/api", tags=["settings"])
 
 
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
+    from app.routes.settings import _load_into_client
+
+    with SessionLocal() as db:
+        _load_into_client(db)
 
 
 @app.get("/api/health", response_model=HealthCheck, tags=["system"])
@@ -46,7 +52,7 @@ def health():
         app=settings.app_name,
         version=settings.app_version,
         llm_configured=llm_client.is_configured,
-        llm_model=llm_client.model,
+        llm_model=llm_client.effective_model,
     )
 
 

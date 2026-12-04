@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-surface text-slate-200 antialiased;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-700 rounded;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-surface-raised border border-surface-border rounded-xl p-5;
+  }
+  .tab-btn {
+    @apply px-4 py-2 rounded-lg text-sm font-medium transition-colors;
+  }
+  .tab-btn-active {
+    @apply bg-accent-soft/30 text-teal-300 border border-accent-soft;
+  }
+  .tab-btn-inactive {
+    @apply text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent;
+  }
+}

@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: yearreport-analyst
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
